@@ -12,6 +12,16 @@ import WaiverPage from './WaiverPage';
 import AuthModal from './AuthModal';
 import { supabase } from './lib/supabaseClient';
 
+const formatUserPhone = (session) => {
+  const phone = session?.user?.phone || '';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('1')) {
+    const d = digits.slice(1);
+    return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+  }
+  return phone;
+};
+
 // ============ NAVIGATION ============
 function Navbar({ session, onAccountClick, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -95,10 +105,10 @@ function Navbar({ session, onAccountClick, onLogout }) {
                   className="flex items-center gap-2 px-4 py-2 rounded-full border-2 border-ocean-200 hover:border-cyan-400 transition-colors bg-white/80"
                 >
                   <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-400 to-ocean-600 flex items-center justify-center text-white text-xs font-bold">
-                    {(session.user?.email || '?')[0].toUpperCase()}
+                    <Phone className="w-3.5 h-3.5" />
                   </div>
-                  <span className="text-sm font-semibold text-ocean-800 max-w-[120px] truncate">
-                    {session.user?.email?.split('@')[0] || 'User'}
+                  <span className="text-sm font-semibold text-ocean-800 max-w-[140px] truncate">
+                    {formatUserPhone(session) || 'Account'}
                   </span>
                   <ChevronDownIcon className="w-4 h-4 text-ocean-500" />
                 </button>
@@ -106,7 +116,7 @@ function Navbar({ session, onAccountClick, onLogout }) {
                   <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-ocean-100 py-2 animate-fade-in z-50">
                     <div className="px-4 py-2 border-b border-ocean-50">
                       <p className="text-xs text-ocean-400 font-medium uppercase tracking-wider">Signed in as</p>
-                      <p className="text-sm text-ocean-800 font-semibold truncate">{session.user?.email}</p>
+                      <p className="text-sm text-ocean-800 font-semibold truncate">{formatUserPhone(session) || 'Account'}</p>
                     </div>
                     <button
                       onClick={() => { onLogout(); setUserMenuOpen(false); }}
@@ -159,7 +169,7 @@ function Navbar({ session, onAccountClick, onLogout }) {
                 <>
                   <div className="mx-4 py-2 px-4 bg-ocean-50 rounded-xl">
                     <p className="text-xs text-ocean-400 font-medium uppercase tracking-wider">Signed in as</p>
-                    <p className="text-sm text-ocean-800 font-semibold truncate">{session.user?.email}</p>
+                    <p className="text-sm text-ocean-800 font-semibold truncate">{formatUserPhone(session) || 'Account'}</p>
                   </div>
                   <button
                     onClick={() => { onLogout(); setIsOpen(false); }}
