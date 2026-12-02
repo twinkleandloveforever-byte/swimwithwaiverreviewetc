@@ -34,31 +34,45 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
 
   if (!isOpen) return null;
 
+  const formatAuthError = (err, fallback) => {
+    const msg = err?.message || '';
+    if (msg.includes('fetch') || msg.includes('Failed to fetch') || msg.includes('network')) {
+      return 'Unable to connect to the authentication service. Please check your internet connection and try again.';
+    }
+    if (msg.includes('Invalid API key') || msg.includes('api_key') || msg.includes('apikey')) {
+      return 'Authentication service configuration error. Please contact support.';
+    }
+    return msg || fallback;
+  };
+
   const handleSignUp = async (e) => {
     e.preventDefault();
     setError('');
     setInfo('');
     setLoading(true);
+    const cleanEmail = email.trim();
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password,
         options: { emailRedirectTo: window.location.origin },
       });
       if (signUpError) throw signUpError;
       if (!data) throw new Error('No response received from the server. Please try again.');
-      setSignupEmail(email);
+
+      // If email confirmation is disabled in Supabase, a session is returned immediately
+      if (data.session) {
+        onAuthSuccess();
+        onClose();
+        return;
+      }
+
+      setSignupEmail(cleanEmail);
+      setOtpCode('');
       setMode('otp');
       setInfo('A verification code has been sent to your email. Enter it below to confirm your account.');
     } catch (err) {
-      const msg = err?.message || '';
-      if (msg.includes('fetch') || msg.includes('Failed to fetch') || msg.includes('network')) {
-        setError('Unable to connect to the authentication service. Please check your internet connection and try again.');
-      } else if (msg.includes('Invalid API key') || msg.includes('api_key') || msg.includes('apikey')) {
-        setError('Authentication service configuration error. Please contact support.');
-      } else {
-        setError(msg || 'Unable to create account. Please try again.');
-      }
+      setError(formatAuthError(err, 'Unable to create account. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -69,23 +83,19 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     setError('');
     setInfo('');
     setLoading(true);
+    const cleanToken = otpCode.trim();
     try {
       const { data, error: otpError } = await supabase.auth.verifyOtp({
         email: signupEmail,
-        token: otpCode,
-        type: 'signup',
+        token: cleanToken,
+        type: 'email',
       });
       if (otpError) throw otpError;
       if (!data) throw new Error('Verification failed. Please try again.');
       onAuthSuccess();
       onClose();
     } catch (err) {
-      const msg = err?.message || '';
-      if (msg.includes('fetch') || msg.includes('Failed to fetch') || msg.includes('network')) {
-        setError('Unable to connect to the authentication service. Please check your connection and try again.');
-      } else {
-        setError(msg || 'Invalid or expired code. Please try again.');
-      }
+      setError(formatAuthError(err, 'Invalid or expired code. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -99,16 +109,12 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       const { error: resendError } = await supabase.auth.resend({
         type: 'signup',
         email: signupEmail,
+        options: { emailRedirectTo: window.location.origin },
       });
       if (resendError) throw resendError;
       setInfo('A new verification code has been sent to your email.');
     } catch (err) {
-      const msg = err?.message || '';
-      if (msg.includes('fetch') || msg.includes('Failed to fetch') || msg.includes('network')) {
-        setError('Unable to connect to the authentication service. Please try again.');
-      } else {
-        setError(msg || 'Unable to resend code. Please try again.');
-      }
+      setError(formatAuthError(err, 'Unable to resend code. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -121,7 +127,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     setLoading(true);
     try {
       const { data, error: loginError } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
       if (loginError) throw loginError;
@@ -130,14 +136,10 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       onClose();
     } catch (err) {
       const msg = err?.message || '';
-      if (msg.includes('fetch') || msg.includes('Failed to fetch') || msg.includes('network')) {
-        setError('Unable to connect to the authentication service. Please check your internet connection and try again.');
-      } else if (msg.includes('Invalid API key') || msg.includes('api_key') || msg.includes('apikey')) {
-        setError('Authentication service configuration error. Please contact support.');
-      } else if (msg.includes('Invalid login credentials')) {
+      if (msg.includes('Invalid login credentials')) {
         setError('Incorrect email or password. Please try again.');
       } else {
-        setError(msg || 'Invalid email or password.');
+        setError(formatAuthError(err, 'Invalid email or password.'));
       }
     } finally {
       setLoading(false);
@@ -168,14 +170,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             </p>
             <div className="space-y-3">
               <button
-                onClick={() => { setMode('login'); setError(''); }}
+                onClick={() => { setMode('login'); setError(''); setInfo(''); }}
                 className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
               >
                 <LogIn className="w-5 h-5" />
                 Log In
               </button>
               <button
-                onClick={() => { setMode('signup'); setError(''); }}
+                onClick={() => { setMode('signup'); setError(''); setInfo(''); }}
                 className="w-full py-3.5 bg-white border-2 border-ocean-200 hover:border-cyan-400 text-ocean-800 font-bold rounded-xl transition-all flex items-center justify-center gap-2"
               >
                 <UserPlus className="w-5 h-5" />
@@ -188,7 +190,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
         {mode === 'login' && (
           <div>
             <button
-              onClick={() => { setMode('menu'); setError(''); }}
+              onClick={() => { setMode('menu'); setError(''); setInfo(''); }}
               className="flex items-center gap-1.5 text-sm text-ocean-500 hover:text-ocean-700 mb-4 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -244,7 +246,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             <p className="text-center text-sm text-ocean-500 mt-4">
               Don't have an account?{' '}
               <button
-                onClick={() => { setMode('signup'); setError(''); setEmail(''); setPassword(''); }}
+                type="button"
+                onClick={() => { setMode('signup'); setError(''); setInfo(''); setEmail(''); setPassword(''); }}
                 className="text-cyan-600 hover:text-cyan-700 font-semibold"
               >
                 Create one
@@ -256,7 +259,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
         {mode === 'signup' && (
           <div>
             <button
-              onClick={() => { setMode('menu'); setError(''); }}
+              onClick={() => { setMode('menu'); setError(''); setInfo(''); }}
               className="flex items-center gap-1.5 text-sm text-ocean-500 hover:text-ocean-700 mb-4 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -312,7 +315,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             <p className="text-center text-sm text-ocean-500 mt-4">
               Already have an account?{' '}
               <button
-                onClick={() => { setMode('login'); setError(''); setEmail(''); setPassword(''); }}
+                type="button"
+                onClick={() => { setMode('login'); setError(''); setInfo(''); setEmail(''); setPassword(''); }}
                 className="text-cyan-600 hover:text-cyan-700 font-semibold"
               >
                 Log in
@@ -323,6 +327,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
 
         {mode === 'otp' && (
           <div>
+            <button
+              onClick={() => { setMode('signup'); setError(''); setInfo(''); }}
+              className="flex items-center gap-1.5 text-sm text-ocean-500 hover:text-ocean-700 mb-4 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Sign Up
+            </button>
             <div className="w-14 h-14 bg-gradient-to-br from-cyan-400 to-ocean-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
               <Key className="w-7 h-7 text-white" />
             </div>
@@ -335,6 +346,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <input
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
                 maxLength={6}
                 value={otpCode}
@@ -358,6 +371,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               </button>
             </form>
             <button
+              type="button"
               onClick={handleResendOtp}
               disabled={loading}
               className="w-full text-center text-sm text-cyan-600 hover:text-cyan-700 font-medium mt-4 disabled:opacity-60"
