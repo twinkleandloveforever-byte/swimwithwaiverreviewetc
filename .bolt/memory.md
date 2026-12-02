@@ -19,7 +19,7 @@
 
 ## Decisions, constraints & rationale
 
-- Supabase project switched to URL `https://uipgusxqzaienjqiesek.supabase.co` with publishable key `sb_publishable_4sM7fD_GTNTOr6duW9ZDLQ_3gM8MCL8`.
+- Supabase project switched to URL `https://uipgusxqzaienjqiesek.supabase.co` with publishable key `sb_publishable_4sM7fD_GTNTOr6duW9ZDLQ_3gM8MCL8`. <-wrong, switched back to old one
 - Old Supabase project data does not carry over to the new project.
 - Phone auth requires SMS delivery configured in Supabase dashboard (Auth > Providers > Phone, via Twilio); not yet confirmed as set up.
 - Build verified clean after Supabase config update.
