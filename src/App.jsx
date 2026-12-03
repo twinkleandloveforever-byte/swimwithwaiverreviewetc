@@ -219,12 +219,12 @@ function HeroSection() {
           </h1>
 
           <p className="text-base sm:text-lg md:text-xl text-ocean-700 max-w-3xl mx-auto mb-6 md:mb-8 leading-relaxed animate-slide-up" style={{ animationDelay: '0.1s' }}>
-            Professional, individualized swim lessons brought directly to your home or local community pool.
+            Site updates coming 2027! Featuring weather-API integration, streamlined accounts+booking, employee/client portals, and brand-new layout, all in a downloadable app!
           </p>
 
           <div className="bg-gradient-to-r from-ocean-900 via-ocean-800 to-cyan-800 rounded-2xl md:rounded-3xl p-4 sm:p-5 md:p-8 shadow-2xl animate-slide-up" style={{ animationDelay: '0.2s' }}>
             <p className="text-cyan-200 text-xs sm:text-sm md:text-base font-medium mb-2 md:mb-3 uppercase tracking-wider">
-              Book Your Lesson Today
+              Updates coming very soon! Feel free to continue booking:
             </p>
             <div className="flex flex-col md:flex-row items-center justify-center gap-3 md:gap-8 text-white">
               <a href="tel:3463263650" className="flex items-center gap-2 text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold hover:text-cyan-300 transition-colors">
